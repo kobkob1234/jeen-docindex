@@ -16,7 +16,7 @@ This is the retrieval layer of a RAG system: it returns the stored chunks themse
 Requires Python 3.10+ (tested on 3.12) and PostgreSQL with the [pgvector](https://github.com/pgvector/pgvector) extension.
 
 ```bash
-git clone <this repo> && cd <this repo>
+git clone https://github.com/kobkob1234/jeen-docindex.git && cd jeen-docindex
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
