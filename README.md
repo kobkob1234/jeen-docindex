@@ -11,6 +11,8 @@ search.py:           query -> Gemini embedding -> nearest chunks (cosine similar
 
 This is the retrieval layer of a RAG system: it returns the stored chunks themselves, and no LLM writes an answer.
 
+Part 2 of the assignment, a multi-agent support flow in Langflow, is in [`part2/`](part2/README.md).
+
 ## Setup
 
 Requires Python 3.10+ (tested on 3.12) and PostgreSQL with the [pgvector](https://github.com/pgvector/pgvector) extension.
