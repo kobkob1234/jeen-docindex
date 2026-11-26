@@ -4,8 +4,9 @@ Demo mode delivers every email to a demo inbox instead, with the intended recipi
 subject, because the sample customers have example.com addresses. The result is returned as
 JSON for the agent, never raised, so a failure can be explained to the customer.
 
-The routing brief is wired into the tool, so it refuses to send when the customer did not ask
-for an email or the ticket lookup failed, whatever the agent decides.
+Two wired inputs gate every send, whatever the agent decides: the Dispatcher's email policy (set
+from the Orchestrator's decision, never from customer text) and the Analysis findings (a failed
+lookup blocks the send).
 """
 
 import json
@@ -40,8 +41,10 @@ class SupportGmailComponent(Component):
         StrInput(name="demo_inbox", display_name="Demo Inbox", load_from_db=True, value="DEMO_INBOX"),
         BoolInput(name="demo_mode", display_name="Demo Mode", value=True,
                   info="Deliver to the demo inbox instead of the customer's address."),
-        MessageInput(name="routing_brief", display_name="Routing Brief",
-                     info="The brief from Merge; sending is allowed only when it records an email request."),
+        MessageInput(name="email_policy", display_name="Email Policy",
+                     info="From the Dispatcher: 'email: allowed' only when the customer asked for an email."),
+        MessageInput(name="lookup_findings", display_name="Lookup Findings",
+                     info="From the Analysis Agent, when it ran; a failed lookup blocks the send."),
     ]
     outputs = [Output(display_name="Send Result", name="send_email", method="send_email")]
 
@@ -51,10 +54,11 @@ class SupportGmailComponent(Component):
         return Message(text=json.dumps(result))
 
     def _send(self) -> dict:
-        brief = (self.routing_brief.text if self.routing_brief else "") or ""
-        if "customer asked for an email: yes" not in brief:
+        policy = ((self.email_policy.text if self.email_policy else "") or "").strip()
+        findings = (self.lookup_findings.text if self.lookup_findings else "") or ""
+        if policy != "email: allowed":
             return {"status": "blocked", "reason": "the customer did not ask for an email"}
-        if "LOOKUP: error" in brief:
+        if "LOOKUP: error" in findings:
             return {"status": "blocked", "reason": "the ticket lookup failed, so there is nothing reliable to send"}
 
         subject, body = (self.subject or "").strip(), (self.body or "").strip()

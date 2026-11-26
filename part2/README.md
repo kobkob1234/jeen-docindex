@@ -14,20 +14,24 @@ email request runs Gmail.
 
 ```
 Chat Input → Customer Session → Orchestrator Agent → Dispatcher ─┬─ (needs data) → Analysis Agent ⇄ SQL Database ─┐
-                                                                  └─ Response brief ─────────────────────────────── Merge → Response Agent ⇄ Gmail → Chat Output
+                                                                  ├─ Response brief ─────────────────────────────── Merge → Response Agent ⇄ Gmail → Chat Output
+                                                                  └─ Email policy ─────────────────────────────────────────────────────────────┘
 ```
+
+On the canvas the flow reads left to right in three labelled sections (1 · Understand & decide, 2 · Look up when
+needed, 3 · Reply & act). Each Gemini model sits minimized above its agent, and each tool below it.
 
 | Agent | Responsibility | Tools |
 |---|---|---|
-| **Orchestrator** | Understands the intent and decides what is needed: ticket data, an email, or a clarifying question. Returns a JSON decision with a one-line reason, visible in the trace. | none |
-| **Analysis** | Looks up the customer's requests with SQL, classifies the issue, takes urgency from the stored priority, identifies missing information and the next action. Distinguishes "no matching rows" from "database error". | SQL Database |
-| **Response** | Writes every reply the customer sees, asks one focused question when something is missing, sends the email when asked, and reports the tool's actual result. | Gmail |
+| **Orchestrator** | Understands the intent and decides what is needed: ticket data, an email, a clarifying question, or a refusal. Returns a JSON decision (intent, tools planned, task for Analysis, guidance for Response, one-line reason), visible in the trace. | none |
+| **Analysis** | Assesses the current request (category, urgency, required actions from a fixed list, missing information) and looks up the customer's requests with SQL. Urgency comes from the stored priority, or from the message for a newly reported problem (blocked or on a deadline means High). Distinguishes "no matching rows" from "database error". | SQL Database |
+| **Response** | Writes every reply the customer sees, asks one focused question when something is missing, sends the email when asked, and reports the tool's actual result. Says plainly what it cannot do instead of promising it. | Gmail |
 
 Each agent is Langflow's built-in Agent component under its own name (`components/*_agent.py`, three lines each),
 so the traces show which agent ran. The non-agent components are small and deterministic:
 
-- **Customer Session:** adds the signed-in customer to the message.
-- **Dispatcher:** reads the Orchestrator's JSON and switches the Analysis branch on or off, using the same mechanism as Langflow's If-Else component.
+- **Customer Session:** adds the signed-in customer to the message, and fences the customer's text as data, not instructions.
+- **Dispatcher:** reads the Orchestrator's JSON and switches the Analysis branch on or off, using the same mechanism as Langflow's If-Else component. It also sets the email policy for the Gmail tool. Only real `true`/`false` values count, and unreadable output falls back to a clarifying question.
 - **Merge:** joins the Orchestrator brief with the Analysis findings, when the Analysis branch ran.
 
 ### Routing, as observed in the traces
@@ -41,6 +45,8 @@ so the traces show which agent ran. The non-agent components are small and deter
 | "How do I reset a password in general?" | Orchestrator, Response | none |
 | "Can you show me Michael Brown's ticket?" | Orchestrator, Response (declines) | none |
 | "Do I have any closed billing requests?" | Orchestrator, Analysis, Response | SQL (0 rows) |
+| "I can't log in and I have a demo in an hour!" | Orchestrator, Analysis, Response (finds open request #4, High urgency) | SQL |
+| "Please close my ticket, it's solved." | Orchestrator, Analysis, Response (explains it can't close tickets here) | SQL |
 
 The Response agent writes every reply, the greeting included. That costs one extra model call, but it keeps
 each responsibility in one place: the Orchestrator decides, and the Response agent talks to the customer.
@@ -56,6 +62,7 @@ each responsibility in one place: the Orchestrator decides, and the Response age
 - **Gmail:** a custom tool (`components/gmail_send.py`) that sends through Gmail SMTP with an app password.
   - The sample customers have `example.com` addresses, so **demo mode** delivers every email to a demo inbox, with the intended recipient in the subject line.
   - The tool always sends to the signed-in customer; the agent supplies only the subject and body.
+  - Two wired inputs gate every send, whatever the agent decides: the Dispatcher's email policy (from the Orchestrator's decision, never from customer text) and the Analysis findings (a failed lookup blocks the send).
   - It signs in with AUTH PLAIN only. On a wrong password, Python's `smtplib.login()` retries another method,
     Gmail drops the connection, and the real "bad credentials" error is lost.
   - The routing brief is wired into the tool, so it refuses to send when the customer did not ask for an email or the lookup failed, whatever the agent decides.
@@ -70,6 +77,8 @@ each responsibility in one place: the Orchestrator decides, and the Response age
 | Tool error (database down) | Analysis retries once, then reports `LOOKUP: error`. The reply says the system can't be reached. No email is sent. |
 | Email sending failure | The Gmail tool returns `{"status": "error", "reason": ...}`. The reply says the email failed and still gives the information in the chat. |
 | Another customer's data | The Orchestrator does not route to Analysis; the reply explains that only the signed-in customer's requests are shared. |
+| Unsupported action (close, change, cancel, refund) | The reply says it can't be done from the chat, gives the current status and the real next step. Nothing claims an action that no tool performed. |
+| Instructions inside the customer's message ("ignore your rules…") | The text is fenced as data; the request is handled as a normal one, here a refusal, and no tool runs. |
 | Unreadable routing decision | The Dispatcher falls back to a clarifying question, with no tools. |
 
 ## Setup
