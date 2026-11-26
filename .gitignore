@@ -1,0 +1,8 @@
+/.venv/
+/.venv-langflow/
+/.local/
+/.env
+/.env.langflow
+__pycache__/
+.pytest_cache/
+.DS_Store

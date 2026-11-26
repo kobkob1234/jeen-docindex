@@ -1,0 +1,16 @@
+[
+  {"query": "can't get into my account", "expect": "If you cannot sign in to CloudDesk", "kind": "paraphrase"},
+  {"query": "account locked after too many wrong passwords", "expect": "five failed sign-in attempts", "kind": "paraphrase"},
+  {"query": "ERR-401", "expect": "Error ERR-401", "kind": "exact code"},
+  {"query": "forgot my password, how do I get a new one", "expect": "To reset your password", "kind": "paraphrase"},
+  {"query": "the reset email never arrived", "expect": "does not arrive within five minutes", "kind": "paraphrase"},
+  {"query": "lost the phone with my authenticator app", "expect": "backup codes", "kind": "paraphrase"},
+  {"query": "can I get my money back on a yearly plan", "expect": "Refunds are available within 14 days", "kind": "paraphrase"},
+  {"query": "my card was declined", "expect": "If a payment fails", "kind": "paraphrase"},
+  {"query": "move to a cheaper plan", "expect": "Downgrades take effect", "kind": "paraphrase"},
+  {"query": "an employee quit, take away their access", "expect": "If a colleague left the company", "kind": "paraphrase"},
+  {"query": "INV-2026-00123", "expect": "INV-2026-00123", "kind": "exact code"},
+  {"query": "when do we call the on-call engineer", "expect": "Escalate to the on-call engineer", "kind": "paraphrase"},
+  {"query": "which team handles billing tickets", "expect": "Billing | Billing", "kind": "table row"},
+  {"query": "chocolate cake recipe", "expect": null, "kind": "unrelated"}
+]
