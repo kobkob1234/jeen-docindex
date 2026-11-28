@@ -23,4 +23,4 @@ class MergeBriefComponent(Component):
         if findings.strip():
             text += f"\n\nAnalysis findings:\n{findings.strip()}"
         self.status = text
-        return Message(text=text)
+        return Message(text=text, id=self.brief.id)   # keeps the chat message's id, see Customer Session
