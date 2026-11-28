@@ -3,7 +3,7 @@
 A support assistant for a product called CloudDesk. Three agents share the work, and each message runs only the
 agents and tools it needs: a greeting runs no tool, a question about a ticket runs SQL, an email request runs Gmail.
 
-**Demo video (4:53):** [jeen_ai_demo_kobi_amit.mp4](https://github.com/kobkob1234/jeen-docindex/releases/download/demo-video/jeen_ai_demo_kobi_amit.mp4)
+**Demo video (4:53):** https://youtu.be/Qsr0xyvw_Q4 (also as a [download](https://github.com/kobkob1234/jeen-docindex/releases/download/demo-video/jeen_ai_demo_kobi_amit.mp4))
 
 - Flow export: [`flow/CloudDesk_Support_Agents.json`](flow/CloudDesk_Support_Agents.json)
 - Prompts: [`prompts/`](prompts/) · custom components: [`components/`](components/) · database: [`sql/setup.sql`](sql/setup.sql) · HTTP run: [`run_flow.sh`](run_flow.sh)
